@@ -4,10 +4,13 @@ internal sealed class CliOptions
     public int Threshold { get; private set; } = 5;
     public string? ReportPath { get; private set; }
     public TimeSpan Window { get; private set; } = TimeSpan.FromSeconds(60);
+    public bool Scan { get; private set; }
+    public bool Json { get; private set; }
 
     public static CliOptions Parse(string[] args)
     {
         var options = new CliOptions();
+        var codeValues = new List<string>();
         for (int i = 1; i < args.Length; i += 2)
         {
             string key = args[i];
@@ -21,15 +24,23 @@ internal sealed class CliOptions
             switch (key)
             {
                 case "--codes":
-                    options.Codes.Clear();
-                    foreach (string item in value.Split(','))
+                    codeValues.Add(value);
+                    break;
+                case "--mode":
+                    options.Scan = value switch
                     {
-                        if (!int.TryParse(item, out int code) || code is < 100 or > 599)
-                        {
-                            throw new ArgumentException("Для --codes укажите HTTP-коды через запятую.");
-                        }
-                        options.Codes.Add(code);
-                    }
+                        "failed" => false,
+                        "scan" => true,
+                        _ => throw new ArgumentException("Для --mode укажите failed или scan.")
+                    };
+                    break;
+                case "--format":
+                    options.Json = value switch
+                    {
+                        "text" => false,
+                        "json" => true,
+                        _ => throw new ArgumentException("Для --format укажите text или json.")
+                    };
                     break;
                 case "--threshold":
                     if (!int.TryParse(value, out int threshold) || threshold < 1)
@@ -50,6 +61,22 @@ internal sealed class CliOptions
                     break;
                 default:
                     throw new ArgumentException($"Неизвестный параметр {key}.");
+            }
+        }
+
+        if (!options.Scan)
+        {
+            foreach (string value in codeValues)
+            {
+                options.Codes.Clear();
+                foreach (string item in value.Split(','))
+                {
+                    if (!int.TryParse(item, out int code) || code is < 100 or > 599)
+                    {
+                        throw new ArgumentException("Для --codes укажите HTTP-коды через запятую.");
+                    }
+                    options.Codes.Add(code);
+                }
             }
         }
 
