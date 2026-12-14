@@ -31,7 +31,7 @@ try
         if (entry is not null)
         {
             parsed++;
-            if (options.Codes.Contains(entry.Status))
+            if (options.Scan ? entry.Status == 404 : options.Codes.Contains(entry.Status))
             {
                 candidates.Add(entry);
             }
@@ -54,9 +54,15 @@ Console.WriteLine($"Всего строк: {total}");
 Console.WriteLine($"Разобрано: {parsed}");
 Console.WriteLine($"Не разобрано: {total - parsed}");
 
-var detector = new FailedRequestDetector();
-var findings = detector.Detect(candidates, options.Codes, options.Threshold, options.Window);
+var findings = options.Scan
+    ? new ScanDetector().Detect(candidates, options.Threshold, options.Window)
+    : new FailedRequestDetector().Detect(candidates, options.Codes, options.Threshold, options.Window);
 Console.WriteLine($"Находок: {findings.Count}");
+if (findings.Count == 0)
+{
+    Console.WriteLine("Подозрительной активности не найдено");
+}
+
 foreach (var finding in findings)
 {
     Console.WriteLine($"{finding.Ip} | {finding.Count} | {finding.First:O} | {finding.Last:O}");
