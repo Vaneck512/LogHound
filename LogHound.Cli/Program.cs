@@ -1,3 +1,4 @@
+using System.Text.Json;
 using LogHound.Core;
 
 if (args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))
@@ -50,22 +51,35 @@ catch (Exception exception) when (exception is IOException or UnauthorizedAccess
     return 1;
 }
 
-Console.WriteLine($"Всего строк: {total}");
-Console.WriteLine($"Разобрано: {parsed}");
-Console.WriteLine($"Не разобрано: {total - parsed}");
-
 var findings = options.Scan
     ? new ScanDetector().Detect(candidates, options.Threshold, options.Window)
     : new FailedRequestDetector().Detect(candidates, options.Codes, options.Threshold, options.Window);
-Console.WriteLine($"Находок: {findings.Count}");
-if (findings.Count == 0)
+if (options.Json)
 {
-    Console.WriteLine("Подозрительной активности не найдено");
+    var output = findings.Select(finding => new
+    {
+        ip = finding.Ip,
+        count = finding.Count,
+        first = finding.First,
+        last = finding.Last
+    });
+    Console.WriteLine(JsonSerializer.Serialize(output));
 }
-
-foreach (var finding in findings)
+else
 {
-    Console.WriteLine($"{finding.Ip} | {finding.Count} | {finding.First:O} | {finding.Last:O}");
+    Console.WriteLine($"Всего строк: {total}");
+    Console.WriteLine($"Разобрано: {parsed}");
+    Console.WriteLine($"Не разобрано: {total - parsed}");
+    Console.WriteLine($"Находок: {findings.Count}");
+    if (findings.Count == 0)
+    {
+        Console.WriteLine("Подозрительной активности не найдено");
+    }
+
+    foreach (var finding in findings)
+    {
+        Console.WriteLine($"{finding.Ip} | {finding.Count} | {finding.First:O} | {finding.Last:O}");
+    }
 }
 
 if (options.ReportPath is string reportPath)

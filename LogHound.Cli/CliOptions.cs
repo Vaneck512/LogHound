@@ -5,6 +5,7 @@ internal sealed class CliOptions
     public string? ReportPath { get; private set; }
     public TimeSpan Window { get; private set; } = TimeSpan.FromSeconds(60);
     public bool Scan { get; private set; }
+    public bool Json { get; private set; }
 
     public static CliOptions Parse(string[] args)
     {
@@ -31,6 +32,14 @@ internal sealed class CliOptions
                         "failed" => false,
                         "scan" => true,
                         _ => throw new ArgumentException("Для --mode укажите failed или scan.")
+                    };
+                    break;
+                case "--format":
+                    options.Json = value switch
+                    {
+                        "text" => false,
+                        "json" => true,
+                        _ => throw new ArgumentException("Для --format укажите text или json.")
                     };
                     break;
                 case "--threshold":
